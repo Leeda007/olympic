@@ -147,10 +147,12 @@ svg{display:block}
 .card.intro{gap:.9rem;padding:1.2rem 2rem}.ttl{display:flex;align-items:center;justify-content:center;gap:1.4rem}.ttl svg{width:auto;height:min(8rem,17vh);flex:none}
 .match{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem;background:#eef1fb;border-radius:1.4rem;padding:.6rem .9rem;font-size:1.4rem}
 .chip.now{background:#ffe58a}.chip i{font-style:normal;display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:#eef1fb}
-.card.pick{width:min(76rem,100%)}.cast{display:flex;gap:.6rem;width:100%}
-.cast button{flex:var(--w) 1 0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.5rem;border:.35rem solid var(--c);border-radius:1.6rem;background:#f6f8ff;padding:.8rem .4rem;font-size:1.6rem;color:var(--ink)}
-.cast .an{height:min(15rem,34vh);width:100%}.cast button.taken{background:color-mix(in srgb,var(--c) 22%,#fff)}.cast button:active{transform:scale(.97)}
-@media(max-width:600px){.cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cast .an{height:4.4rem}}
+.card.pick{width:min(84rem,100%)}.cast{display:flex;gap:.6rem;width:100%}
+.cast button{flex:1 1 0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.5rem;border:.35rem solid var(--c);border-radius:1.6rem;background:#f6f8ff;padding:.8rem .2rem;font-size:1.6rem;color:var(--ink)}
+/* 가장 넓은 코알라에 맞춘 똑같은 틀이라, 상자 크기도 캐릭터 키도 모두 같다 */
+.cast .an{width:100%;height:auto;aspect-ratio:.82;max-height:38vh}.cast button.taken{background:color-mix(in srgb,var(--c) 22%,#fff)}.cast button:active{transform:scale(.97)}
+.cast b{align-self:center;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}.cast b.long{font-size:1.15rem}
+@media(max-width:600px){.cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cast{grid-auto-rows:1fr}.cast button{font-size:1.15rem}.cast b.long{font-size:.85rem}.cast .an{height:4.4rem;aspect-ratio:auto}}
 .chip .an{width:3rem;height:3rem}button.chip{background:#fff;min-height:44px}button.chip.now{background:#ffe58a}
 .hh{display:flex;align-items:center;gap:.8rem}.hh img{height:4rem}
 .ranks{display:grid;gap:.4rem;width:100%}
@@ -773,7 +775,7 @@ const crew=()=>{const ids=Array.from({length:S.n},(_,i)=>i),half=Math.ceil(S.n/2
 /* 첫 화면에서 캐릭터를 누르면 그 모둠만 바꾼다. 다른 모둠이 쓰는 캐릭터는 고를 수 없다 */
 function swap(t){
   const o=document.createElement('div'),own=a=>S.teams.findIndex(x=>x.a==a);o.className='over';
-  o.innerHTML=`<div class="card pick"><h2>${esc(tname(t))}, 새 캐릭터를 골라 주세요!</h2><div class="cast">${ANIMALS.map((_,a)=>{const w=own(a),busy=w<S.n&&w!=t;return `<button data-p="${a}" ${busy?'disabled':''} class="${w<S.n?'taken':''}" style="--c:${COLORS[a]};--w:${WIDE[a]}">${body(a)}<b>${w<S.n?esc(tname(w)):ANIMALS[a]}</b></button>`}).join('')}</div><div class="row"><button class="btn big" id="pn">그대로 두기</button></div></div>`;
+  o.innerHTML=`<div class="card pick"><h2>${esc(tname(t))}, 새 캐릭터를 골라 주세요!</h2><div class="cast">${ANIMALS.map((_,a)=>{const w=own(a),busy=w<S.n&&w!=t;return `<button data-p="${a}" ${busy?'disabled':''} class="${w<S.n?'taken':''}" style="--c:${COLORS[a]}">${body(a)}<b class="${w<S.n&&tname(w).length>6?'long':''}">${w<S.n?esc(tname(w)):ANIMALS[a]}</b></button>`}).join('')}</div><div class="row"><button class="btn big" id="pn">그대로 두기</button></div></div>`;
   $('.home').append(o);tap();$('#pn').onclick=()=>o.remove();
   o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const a=+b.dataset.p,w=own(a);if(w!=t){S.teams[w].a=S.teams[t].a;S.teams[t].a=a;save()}good();home()})}
 function home(list){
@@ -864,7 +866,7 @@ function pick(o,line,free){
   const pool=ANIMALS.map((_,i)=>i),got=line.map(()=>null);let cur=0,wait=0;
   const show=()=>{const end=cur<0,tag=free?'button':'span';
     o.innerHTML=`<div class="card pick"><h2>${end?'모두 골랐어요!':esc(tname(line[cur]))+(free?' 대표, 골라 주세요!':', 골라 주세요!')}</h2>${free?`<p>${end?'바꾸고 싶은 모둠은 이름을 눌러 다시 골라요':'모둠 이름을 누르면 순서를 바꿀 수 있어요'}</p>`:''}<div class="row">${line.map((t,i)=>`<${tag} ${free?`type="button" data-t="${i}" aria-pressed="${i==cur}"`:''} class="chip ${i==cur?'now':''}" style="--c:${got[i]!=null?COLORS[got[i]]:'#c9d2e3'}">${got[i]!=null?animal(got[i]):`<i>${i+1}</i>`}${esc(tname(t))}</${tag}>`).join('')}</div>
-    <div class="cast">${pool.map(a=>{const w=got.indexOf(a);return `<button data-p="${a}" ${!end&&(w<0||w==cur)?'':'disabled'} class="${w<0?'':'taken'}" style="--c:${COLORS[a]};--w:${WIDE[a]}">${body(a)}<b>${w<0?ANIMALS[a]:esc(tname(line[w]))}</b></button>`}).join('')}</div>
+    <div class="cast">${pool.map(a=>{const w=got.indexOf(a);return `<button data-p="${a}" ${!end&&(w<0||w==cur)?'':'disabled'} class="${w<0?'':'taken'}" style="--c:${COLORS[a]}">${body(a)}<b class="${w>=0&&tname(line[w]).length>6?'long':''}">${w<0?ANIMALS[a]:esc(tname(line[w]))}</b></button>`}).join('')}</div>
     <div class="row">${end?'':'<button class="btn big" id="pn">그대로 두기</button>'}${got.some(a=>a!=null)?`<button class="btn big" id="pr">${free?'처음부터 다시':'다시 고르기'}</button>`:''}${end?'<button class="btn go big" id="pd">다 됐어요</button>':''}</div></div>`;
     o.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cur=+b.dataset.t;tap();show()});
     o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(performance.now()<wait)return;wait=performance.now()+450;got[cur]=+b.dataset.p;good();cur=got.indexOf(null);if(cur<0){fanfareShort();confetti()}show()});
