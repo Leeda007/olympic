@@ -55,6 +55,7 @@ svg{display:block}
 .rows[hidden]{display:none}
 #more{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);font-size:1.9cqw;padding:1cqw 2.6cqw;border-radius:1.6cqw;white-space:nowrap}
 .mach span{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);white-space:nowrap;background:#fff;border-radius:2cqw;padding:.35cqw .9cqw;font-size:1.4cqw;font-weight:800;line-height:1.15;}
+.by{position:absolute;left:50%;bottom:1.2vh;transform:translateX(-50%);margin:0;white-space:nowrap;pointer-events:none;color:#fff;font-size:clamp(.85rem,1.25vw,2rem);line-height:1.2;font-weight:600;text-shadow:0 .1em .25em #1c0f52,0 0 .5em #1c0f52}.by b{color:var(--sun);font-weight:800}
 .win{position:absolute;display:flex;left:50%;bottom:16%;transform:translateX(-50%)}
 .win .an{width:3.2cqw;height:3.2cqw;margin:0 -.4cqw;background:#ffe58a;border-radius:50%;border:.25cqw solid #f0b000}
 .crew{position:absolute;left:22.6%;width:54.8%;top:28%;height:55%;display:grid;align-content:end;gap:.5cqw;pointer-events:none}
@@ -788,7 +789,7 @@ function home(list){
   <div class="screen"><p>${any?'메달 순위':'오락기를 눌러 시작해요!'}</p><div ${any?'':'hidden'} class="rows ${S.n>5?'two':S.n>4?'five':''}">${st.map(t=>`<div style="--c:${tc(t.team)}">${animal(S.teams[t.team].a)}<b>${esc(tname(t.team))}</b><span class="ms">${[1,2,3].map(r=>`${medal(r)}${t.m[r]}`).join('')}</span><strong>${t.p}점</strong></div>`).join('')}</div></div>
   ${MACHINES.map(([id,x,y,w,h])=>{const e=EVENTS.find(e=>e.id==id);return `<button class="mach" ${e?`data-ev="${id}"`:'id="lucky"'} style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span>${e?e.name:'랜덤 상자'}</span>${e?win(id):''}</button>`}).join('')}
   ${any?'':crew()}
-  <button class="btn go" id="more">다른 게임 더 보기</button></div></section>`;
+  <button class="btn go" id="more">다른 게임 더 보기</button></div><p class="by">만든이: <b>다정쌤</b></p></section>`;
   $('#cfg').onclick=()=>settings();$('#cast').onclick=pickAll;if(any)$('#award').onclick=award;$('#lucky').onclick=lucky;
   const bind=el=>el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{good();start(EVENTS.find(e=>e.id==b.dataset.ev),el!==app)});
   $('#more').onclick=()=>{const o=document.createElement('div');o.className='over lucky';o.innerHTML=`<div class="card"><h2>다른 게임</h2><nav class="tiles">${EVENTS.filter(e=>!on.includes(e.id)).map(e=>tile(e)).join('')}</nav><button class="btn big" id="mx">닫기</button></div>`;$('.home').append(o);bind(o);$('#mx').onclick=()=>o.remove()};
