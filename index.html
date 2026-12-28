@@ -322,19 +322,26 @@ const confetti=()=>{for(let i=0;i<70;i++){const b=document.createElement('i');b.
 
 /* 이미 나온 문제. 다음 모둠에게는 안 나온 문제부터 낸다. 사이트를 새로 열면 비워진다 */
 const SEEN=new Set;
-function mathSet(){const out=[],mine=new Set;let prev='',tries=0;while(out.length<80){let a,b,r,q;const L=S.level;
-    if(L=='d'){a=2+rnd(8);b=1+rnd(9);r=a*b;q=`${a} × ${b}`}
-    else if(L=='c'){const plus=rnd(2),one=rnd(4)==0;b=one?3+rnd(7):11+rnd(38);
-      if(plus){a=12+rnd(88-b);r=a+b;q=`${a} + ${b}`}else{a=b+4+rnd(96-b);r=a-b;if(a<20)continue;q=`${a} - ${b}`}
-    }
-    else{const top={a:10,b:20,c:99}[L],plus=rnd(2);
-      if(plus){r=(L=='c'?20:2)+rnd(top-(L=='c'?19:1));a=1+rnd(r-1);b=r-a;if(L=='b'&&(a>9&&b>9))continue;q=`${a} + ${b}`}
-      else{a=(L=='c'?20:2)+rnd(top-(L=='c'?19:1));b=1+rnd(a-1);r=a-b;q=`${a} - ${b}`}}
-    if(L!='d'&&(q.includes('+')?a%10+b%10>9:a%10<b%10))continue;
-    /* 문제 종류가 적은 단계에서는 새 문제가 바닥나면 다시 나온 문제도 쓴다 */
-    if(q==prev||(SEEN.has(q)||mine.has(q))&&tries++<4000)continue;prev=q;mine.add(q);
-    const o=new Set([r]);while(o.size<3){const x=r+(rnd(2)?1:-1)*(L=='c'?[10,10,1,2,9,11][rnd(6)]:1+rnd(3));if(x>=0)o.add(x)}
-    out.push({q,m:1,a:String(r),o:[...o].map(String)})}return out}
+/* 계산 문제 하나. kind를 주면 같은 종류(더하기/빼기, 한 자리/두 자리, 같은 단)로 낸다 */
+function mathOne(kind){for(;;){let a,b,r,q;const L=S.level,k=kind||{plus:rnd(2),one:rnd(4)==0,dan:2+rnd(8)};
+    if(L=='d'){a=k.dan;b=1+rnd(9);r=a*b;q=`${a} × ${b}`}
+    else if(L=='c'){b=k.one?3+rnd(7):11+rnd(38);
+      if(k.plus){a=12+rnd(88-b);r=a+b;q=`${a} + ${b}`}else{a=b+4+rnd(96-b);r=a-b;if(a<20)continue;q=`${a} - ${b}`}}
+    else{const top={a:10,b:20}[L];
+      if(k.plus){r=2+rnd(top-1);a=1+rnd(r-1);b=r-a;if(L=='b'&&(a>9&&b>9))continue;q=`${a} + ${b}`}
+      else{a=2+rnd(top-1);b=1+rnd(a-1);r=a-b;q=`${a} - ${b}`}}
+    if(L!='d'&&(k.plus?a%10+b%10>9:a%10<b%10))continue;
+    return{q,r,k}}}
+/* 함께 나온 n모둠의 문제. 같은 번째에는 모두 같은 종류지만 문제와 답이 서로 다르다 */
+function mathSet(n=1){const L=S.level,out=Array.from({length:n},()=>[]),mine=out.map(()=>new Set),all=new Set;
+  for(let i=0;i<80;i++){let kind=null;const now=[];
+    for(let t=0;t<n;t++){let x,tries=0;
+      /* 새 문제가 바닥나면 이 모둠이 아직 안 푼 문제, 그것도 없으면 푼 문제를 쓴다 */
+      do x=mathOne(kind);while(tries++<600&&(x.q==out[t].at(-1)?.q||now.some(y=>y.q==x.q||tries<500&&y.r==x.r)||tries<450&&mine[t].has(x.q)||tries<300&&(SEEN.has(x.q)||all.has(x.q))));
+      kind=x.k;now.push(x);mine[t].add(x.q);all.add(x.q);const r=x.r,o=new Set([r]);
+      while(o.size<3){const v=r+(rnd(2)?1:-1)*(L=='c'?[10,10,1,2,9,11][rnd(6)]:1+rnd(3));if(v>=0)o.add(v)}
+      out[t].push({q:x.q,m:1,a:String(r),o:[...o].map(String)})}}
+  return out}
 /* ───── 게임 그림 ───── */
 const L='stroke="#17264a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
 const ART={
@@ -460,13 +467,16 @@ const fling=(l,s,x,y,r)=>l.fx.push({k:'spr',s,x,y,r,vx:(Math.random()-.5)*300,vy
 const aimDir=a=>{if(!a)return null;let x=a[2]-a[0],y=a[3]-a[1],n=Math.hypot(x,y);if(n<22)return null;if(y>0){x=-x;y=-y}y=Math.min(y/n,-.3);x=clamp(x/n,-.95,.95);n=Math.hypot(x,y);return[x/n,y/n]};
 
 /* 몬스터와 싸우는 문제 풀기: 계산 왕, 우리 반 퀴즈 */
-const battle={
+const battle={each:true,
   make(l){l.i=0;l.kill=0;l.score('0점');
     /* 계산 왕은 문제를 정답 버튼 바로 위에 두어 경기장이 다 보이게 한다 */
     l.play.innerHTML=this.cols?'<div class="view arena-bg"><div class="bx cv"></div></div><p class="q"></p><div class="opts cols"></div>':'<div class="view"><div class="bx cv"></div><p class="q"></p></div><div class="opts"></div>';l.math=this.cols;
     this.next(l);l.mid=.66;const bx=l.bx=$('.bx',l.play),b=bx.getBoundingClientRect();stage(l,bx,400,clamp(400*b.height/b.width,430,760));l.paint=c=>this.paint(l,c);bx.classList.toggle('wide',b.width-l.c.canvas.offsetWidth>20);this.spawn(l)},
   spawn(l){const boss=l.kill%5==4;l.mo={k:boss?'m3':'m'+l.kill%3,hp:boss?3:1,max:boss?3:1,boss,p:0,hit:0,t:l.kill?-.4:0};l.bx.classList.toggle('boss',boss);if(boss){l.shake=.4;word(l,200,l.H*.72,'대장 몬스터!','#ff8f80',42,1.4);beep(110,.5,.1,'sawtooth',.12);beep(82,.6,.5,'sawtooth',.12)}},
-  next(l){const q=l.d[l.i%l.d.length],e=$('.q',l.play);SEEN.add(q.q);e.textContent=q.q;e.classList.toggle('m',!!q.m);l.lock=false;
+  /* 옆 모둠 화면에 지금 떠 있는 문제는 뒤로 미룬다 */
+  next(l){const n=l.d.length,k=l.i%n,same=x=>G.lanes.some(m=>m!==l&&!m.done&&m.q&&m.q.q==x.q&&m.q.a==x.a);
+    if(same(l.d[k]))for(let j=k+1;j<Math.min(n,k+12);j++)if(!same(l.d[j])){[l.d[k],l.d[j]]=[l.d[j],l.d[k]];break}
+    const q=l.q=l.d[k],e=$('.q',l.play);SEEN.add(q.q);e.textContent=q.q;e.classList.toggle('m',!!q.m);l.lock=false;
     const box=$('.opts',l.play);box.replaceChildren(...mix(q.o).map(o=>{const b=document.createElement('button');b.textContent=o;b.dataset.o=o;
       b.onpointerdown=ev=>{ev.preventDefault();if(!G?.on||l.lock||l.done)return;l.lock=true;const yes=o===q.a,g=G;
         if(yes){b.classList.add('right');l.shot=0;beep(300,.12,0,'square',.08)}
@@ -739,8 +749,12 @@ const EVENTS=[
        put(c,'hole-front',x,y+11,186);if(q.hit)put(c,'star',x,y-105,40)}}},result:points},
 
  {id:'quiz',name:'우리 반 퀴즈',how:'문제를 읽고 답을 골라 몬스터를 물리쳐요!',limit:90,T:16,...battle,
-  prep(){const q=parseQuiz(S.quiz);if(q.every(x=>SEEN.has(x.q)))q.forEach(x=>SEEN.delete(x.q));
-    return[...mix(q.filter(x=>!SEEN.has(x.q))),...mix(q.filter(x=>SEEN.has(x.q))),...mix(q),...mix(q)]}},
+  /* 함께 나온 모둠은 같은 문제 묶음(12개)을 순서만 다르게 푼다. 아직 안 나온 문제가 앞 묶음에 온다 */
+  prep(n=1){const q=parseQuiz(S.quiz);if(q.every(x=>SEEN.has(x.q)))q.forEach(x=>SEEN.delete(x.q));
+    const all=[...mix(q.filter(x=>!SEEN.has(x.q))),...mix(q.filter(x=>SEEN.has(x.q)))],packs=[];
+    for(let i=0;i<all.length;i+=12)packs.push(all.slice(i,i+12));
+    if(packs.length>1&&packs.at(-1).length<8){const e=packs.pop();packs.push(packs.pop().concat(e))}
+    return Array.from({length:n},(_,t)=>{const a=packs.flatMap(p=>{const k=Math.floor(t*p.length/n);return[...p.slice(k),...p.slice(0,k)]});return[...a,...a,...a]})}},
 ];
 const icon=e=>ICON[e.id];
 /* 예전 종목의 기록은 새 종목과 섞이지 않게 비운다 */
@@ -816,12 +830,12 @@ function start(ev,list){
   for(let i=0;i<k;i++)groups.push(ids.splice(0,Math.ceil(ids.length/(k-i))));
   G={ev,list,groups,gi:0,rec:[],on:false};group()}
 function group(){
-  const g=G,{ev}=g,ids=g.groups[g.gi],d=ev.prep?.();
+  const g=G,{ev}=g,ids=g.groups[g.gi],d=ev.prep?.(ids.length);
   app.innerHTML=`<section class="game"><header class="bar"><button class="btn back" id="quit">${BACK}뒤로</button><h2>${ev.name}${g.groups.length>1?` ${g.gi+1}경기`:''}</h2><span class="sec">${Math.ceil(ev.limit)}초</span></header><div class="left"><i></i></div>${ev.shared?`<div class="arena"><div class="panels" style="--n:${ids.length}"></div><div class="bx"></div><div class="turn"><img class="an" id="tp" alt=""><b id="turn"></b><button class="btn" id="other">다른 알 고르기</button></div></div>`:`<div class="lanes" style="--n:${ids.length}"></div>`}</section>`;
   const back=()=>home(g.list);twice($('#quit'),'그만하고 나갈까요?',back);
-  g.lanes=ids.map(team=>{const el=document.createElement('section');el.className='lane';el.style.setProperty('--c',tc(team));
+  g.lanes=ids.map((team,li)=>{const el=document.createElement('section');el.className='lane';el.style.setProperty('--c',tc(team));
     el.innerHTML=`<div class="who">${animal(S.teams[team].a)}<span>${esc(tname(team))}</span><b></b></div><div class="play"></div>`;$(ev.shared?'.panels':'.lanes').append(el);
-    const l={team,el,d,play:$('.play',el),score:t=>$('.who b',el).textContent=t,end(t){if(l.done||ev.shared)return;l.done=true;fanfareShort();const f=document.createElement('div');f.className='finish';f.innerHTML='끝!<b></b>';$('b',f).textContent=t??ev.result(l).t;l.el.append(f)}};
+    const l={team,el,d:ev.each?d[li]:d,play:$('.play',el),score:t=>$('.who b',el).textContent=t,end(t){if(l.done||ev.shared)return;l.done=true;fanfareShort();const f=document.createElement('div');f.className='finish';f.innerHTML='끝!<b></b>';$('b',f).textContent=t??ev.result(l).t;l.el.append(f)}};
     return l});
   /* 놀이판 높이는 첫 조의 칸 크기로 한 번만 정해, 모든 조가 같은 판에서 겨룬다 */
   if(ev.shared)ev.makeAll(g,$('.arena .bx'));else{if(!g.H){const b=g.lanes[0].play.getBoundingClientRect();g.H=clamp(400*b.height/b.width,540,800)}g.lanes.forEach(l=>ev.make(l))}
