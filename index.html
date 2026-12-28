@@ -391,8 +391,8 @@ for(const k of['hole','hole-front','sling'])pic(k,`images/${k}.png`);
 pic('house','images/house.webp');new Image().src='images/scoreboard.webp';
 /* 경기 중에 처음 읽느라 끊기지 않게 나머지 큰 그림도 미리 읽는다 */
 for(const f of['bg-stage.jpg','trophy.png','chest.png','badge-hands.png','medal1.png','medal2.png','medal3.png'])new Image().src='images/'+f;
-/* 표정: b 기본, r 달리기, q 고민, w 기쁨, s 아쉬움 */
-ANIMALS.forEach((_,i)=>{pic('a'+i,`images/face-${PIC[i]}.png`);for(const[k,n]of[['b','team'],['r','run'],['q','think'],['w','win'],['s','sad']])pic(k+i,shot(i,n))});
+/* 표정: b 기본, r 달리기, k 뒷모습 달리기, q 고민, w 기쁨, s 아쉬움 */
+ANIMALS.forEach((_,i)=>{pic('a'+i,`images/face-${PIC[i]}.png`);for(const[k,n]of[['b','team'],['r','run'],['k','back'],['q','think'],['w','win'],['s','sad']])pic(k+i,n=='back'?shot(i,n).replace('.png','.webp'):shot(i,n))});
 /* 게임 아이콘: 오락기 그림. 볼링과 컬링은 같은 오락기에 화면만 바꿔 그린다 */
 const mach=(id,art='')=>ic(`<image href="images/icon-${id}.png" width="100" height="100"/>${art}`);
 const screen=(f,art)=>`<path d="M25 25h51l3 36H31z" fill="${f}" stroke="${f}" stroke-width="3" stroke-linejoin="round"/>${art}`;
@@ -677,7 +677,7 @@ const EVENTS=[
   prep(){const a=[];let f=1;for(let i=0;i<220;i++){f=clamp(f+rnd(3)-1,0,2);const o=[0,1,2].filter(x=>x!=f&&Math.random()<(i<4?.4:.78));a.push({y:500+i*175,f,o,s:i%16==12,r:rnd(2)})}return a},
   make(l){board(l);l.score('0점');l.rows=l.d.map(r=>({...r,o:[...r.o]}));l.i=0;l.s=0;l.tk=1;l.x=200;l.stun=0;l.star=0;l.time=0;l.py=l.H-215;
    l.down=x=>{const n=clamp(l.tk+(x<200?-1:1),0,2);if(n!=l.tk){l.tk=n;beep(420,.05)}l.press=x<200?-1:1;l.pt=.12};l.paint=c=>this.paint(l,c)},
-  tick(l,t,dt){l.time=t;l.stun=Math.max(0,l.stun-dt);l.star=Math.max(0,l.star-dt);l.pt=Math.max(0,(l.pt||0)-dt);const v=(350+t*9)*(l.stun?.25:1)*(l.star?1.5:1);l.s+=v*dt;if(!calm&&!l.stun&&t>(l.dust||0)){l.dust=t+.17;l.foot=-(l.foot||1);flash(l,'ef-dust',l.x+l.foot*13,l.py+50,17,.38,{vy:v*.22})}l.x+=(75+l.tk*125-l.x)*Math.min(1,dt*16);
+  tick(l,t,dt){l.time=t;l.stun=Math.max(0,l.stun-dt);l.star=Math.max(0,l.star-dt);l.pt=Math.max(0,(l.pt||0)-dt);const v=(350+t*9)*(l.stun?.25:1)*(l.star?1.5:1);l.s+=v*dt;if(!calm&&!l.stun&&t>(l.dust||0)){l.dust=t+.17;l.foot=-(l.foot||1);flash(l,'ef-dust',l.x+l.foot*13,l.py+50,17,.38,{vy:v*.22})}{const go=75+l.tk*125-l.x;l.x+=go*Math.min(1,dt*16);l.lean=(l.lean||0)+(clamp(go/125,-1,1)*.75-(l.lean||0))*Math.min(1,dt*9)}
    for(let i=l.i;i<l.rows.length;i++){const r=l.rows[i],d=r.y-l.s;if(d>60)break;if(d<-60){l.i=i+1;continue}if(Math.abs(d)>40)continue;
      if(!r.got&&Math.abs(l.x-75-r.f*125)<55){r.got=true;if(r.s){l.star=4;word(l,200,l.H*.4,'무적 별!','#ffd23f',44,1.2);good()}else gain(l,l.x,l.py-50,10)}
      r.o=r.o.filter(o=>{if(Math.abs(l.x-75-o*125)>52)return true;const k=r.r?'rock':'hurdle';fling(l,k,l.x,l.py-40,38);flash(l,'ef-hit',l.x,l.py-20,62,.35);if(l.star)gain(l,l.x,l.py-60,20);else if(!l.stun){lose(l,l.x,l.py-60,10);l.stun=.8}return false})}},
@@ -685,7 +685,9 @@ const EVENTS=[
    for(let i=Math.max(0,l.i-2);i<l.rows.length;i++){const r=l.rows[i],y=l.py-(r.y-l.s);if(y<-60)break;if(!r.got)put(c,r.s?'star':'coin',75+r.f*125,y,r.s?66:50+(calm?0:Math.sin(l.time*8+i)*4));for(const o of r.o)put(c,r.r?'rock':'hurdle',75+o*125,y,88)}
    const run=calm?0:Math.sin(l.time*18),x=l.x,y=l.py;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x,y+46,34,9,0,0,TAU);c.fill();
    
-   c.globalAlpha=l.stun&&Math.floor(l.time*14)%2?.35:1;stand(c,(l.stun?'s':'r')+S.teams[l.team].a,x,y+50-(l.stun?0:Math.abs(run)*9),134,l.stun?.12:run*.06);c.globalAlpha=1;
+   /* 달리는 뒷모습: 걸음마다 좌우를 뒤집어 발을 바꾸고, 옆으로 갈 때는 그쪽으로 기운다. 끝나면 앞을 보고 선다 */
+   if(l.done)stand(c,(l.p?'w':'b')+S.teams[l.team].a,x,y+50,134);
+   else{c.save();c.globalAlpha=l.stun&&Math.floor(l.time*14)%2?.35:1;c.translate(x,y+50-(l.stun?0:Math.abs(run)*7));c.rotate((calm?0:l.lean||0)+(l.stun&&!calm?Math.sin(l.time*30)*.1:0));if(run<0&&!l.stun)c.scale(-1,1);stand(c,'k'+S.teams[l.team].a,0,0,134);c.restore()}
    /* 무적 보호막: 끝나기 1초 전부터 깜빡여 알려 준다 */
    if(l.star)put(c,'ef-shield',x,y-14,calm?178:178+Math.sin(l.time*7)*5,0,l.star<1&&Math.floor(l.time*8)%2?.25:.72);
    for(const s of[-1,1]){const on=l.pt&&l.press==s,bx=s<0?8:204;rr(c,bx,l.H-118+(on?6:0),188,110,24,on?'#ffe58a':'#ffd23f');c.fillStyle='#17264a';c.beginPath();const m=bx+94,h=l.H-63;c.moveTo(m+s*36,h);c.lineTo(m-s*20,h-34);c.lineTo(m-s*20,h+34);c.fill()}},result:points},
@@ -855,7 +857,7 @@ function run(g){
   const bar=$('.left i'),s=$('.bar .sec');music(g);
   const loop=()=>{if(G!==g)return;const t=g.t(),dt=Math.min(.1,t-last);last=t;
     bar.style.transform=`scaleX(${Math.max(0,1-t/ev.limit)})`;s.textContent=Math.max(0,Math.ceil(ev.limit-t))+'초';
-    if(t>=ev.limit||g.lanes.every(l=>l.done)){g.on=false;g.lanes.forEach(l=>{g.rec.push({team:l.team,...ev.result(l)});l.end()});return setTimeout(()=>G===g&&after(g),1600)}
+    if(t>=ev.limit||g.lanes.every(l=>l.done)){g.on=false;g.lanes.forEach(l=>{g.rec.push({team:l.team,...ev.result(l)});l.end();if(ev.id=='dodge')frame(l,0)});return setTimeout(()=>G===g&&after(g),1600)}
     if(!g.fever&&!ev.shared&&!ev.plain&&ev.limit-t<=10){g.fever=true;$('.game').classList.add('fever');g.lanes.forEach(l=>word(l,l.W/2,l.H*.5,'피버! 점수 2배','#ffd23f',44,1.6));fanfareShort()}
     if(ev.shared){ev.tickAll(g,t,dt);frame(g.sh,dt)}
     else for(const l of g.lanes){if(!l.done)ev.tick(l,t,dt);frame(l,dt)}
