@@ -117,7 +117,8 @@ svg{display:block}
 .card.pick{width:min(76rem,100%)}.cast{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem;width:100%}.cast.two{grid-template-columns:repeat(8,minmax(0,1fr));gap:.6rem}
 .cast button{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.5rem;border:.35rem solid var(--c);border-radius:1.6rem;background:#f6f8ff;padding:.8rem .4rem;font-size:1.6rem;color:var(--ink)}
 .cast .an{height:min(15rem,34vh);width:100%}.cast button.taken{background:color-mix(in srgb,var(--c) 22%,#fff)}.cast button:active{transform:scale(.97)}
-.chip .an{width:3rem;height:3rem}
+@media(max-width:600px){.cast.two{grid-template-columns:repeat(4,minmax(0,1fr))}.cast.two .an{height:7rem}}
+.chip .an{width:3rem;height:3rem}button.chip{background:#fff;min-height:44px}button.chip.now{background:#ffe58a}
 .ranks{display:grid;gap:.4rem;width:100%}
 .ranks div{display:grid;grid-template-columns:3.4rem 3.4rem minmax(0,1fr) auto;align-items:center;gap:.8rem;font-size:1.7rem;text-align:left;border-radius:1rem;padding:.15rem 1rem;background:#eef4fb}
 .ranks div.r1{background:#ffe58a}
@@ -678,11 +679,11 @@ function home(list){
   const tile=(e,c='')=>`<button class="tile ${c}" data-ev="${e.id}">${icon(e)}<span>${e.name}</span>${win(e.id)}</button>`;
   app.innerHTML=`<section class="home"><div class="lobby">
   <h1>${LOGO}</h1>
-  <div class="tools"><button class="btn" id="cfg">선생님 설정</button>${any?'<button class="btn go" id="award">시상식</button>':''}</div>
+  <div class="tools"><button class="btn go" id="cast">캐릭터 고르기</button><button class="btn" id="cfg">선생님 설정</button>${any?'<button class="btn go" id="award">시상식</button>':''}</div>
   <div class="screen"><p>${any?'메달 순위':'오락기를 눌러 시작해요!'}</p>${any?'':`<div class="crew" aria-hidden="true">${Array.from({length:S.n},(_,i)=>body(S.teams[i].a)).join('')}</div>`}<div ${any?'':'hidden'} class="rows ${S.n>5?'two':S.n>4?'five':''}">${st.map(t=>`<div style="--c:${tc(t.team)}">${animal(S.teams[t.team].a)}<b>${esc(tname(t.team))}</b><span class="ms">${[1,2,3].map(r=>`${medal(r)}${t.m[r]}`).join('')}</span><strong>${t.p}점</strong></div>`).join('')}</div></div>
   ${MACHINES.map(([id,x,y,w,h])=>{const e=EVENTS.find(e=>e.id==id);return `<button class="mach" ${e?`data-ev="${id}"`:'id="lucky"'} style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span>${e?e.name:'랜덤 상자'}</span>${e?win(id):''}</button>`}).join('')}
   <button class="btn go" id="more">다른 게임 더 보기</button></div></section>`;
-  $('#cfg').onclick=()=>settings();if(any)$('#award').onclick=award;$('#lucky').onclick=lucky;
+  $('#cfg').onclick=()=>settings();$('#cast').onclick=pickAll;if(any)$('#award').onclick=award;$('#lucky').onclick=lucky;
   const bind=el=>el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>{good();start(EVENTS.find(e=>e.id==b.dataset.ev),el!==app)});
   $('#more').onclick=()=>{const o=document.createElement('div');o.className='over lucky';o.innerHTML=`<div class="card"><h2>다른 게임</h2><nav class="tiles">${EVENTS.filter(e=>!on.includes(e.id)).map(e=>tile(e)).join('')}</nav><button class="btn big" id="mx">닫기</button></div>`;$('.home').append(o);bind(o);$('#mx').onclick=()=>o.remove()};
   bind(app);if(list===true)$('#more').click();
@@ -745,14 +746,22 @@ function after(g){
 }
 /* 이긴 순서대로 캐릭터를 고른다. 같은 순위끼리는 순서를 뽑는다 */
 function choose(r){
-  const line=mix(r).sort((a,b)=>a.rank-b.rank).map(x=>x.team),pool=ANIMALS.map((_,i)=>i).slice(0,S.n>5?8:5),got=[];
-  document.querySelectorAll('.bit').forEach(b=>b.remove());$('.game').innerHTML='';const o=over('');let wait=0;
-  const show=()=>{const t=line[got.length],end=t==null;
-    o.innerHTML=`<div class="card pick"><h2>${end?'모두 골랐어요!':esc(tname(t))+', 골라 주세요!'}</h2><div class="row">${line.map((t,i)=>`<span class="chip ${i==got.length?'now':''}" style="--c:${got[i]!=null?COLORS[got[i]]:'#c9d2e3'}">${got[i]!=null?animal(got[i]):`<i>${i+1}</i>`}${esc(tname(t))}</span>`).join('')}</div>
-    <div class="cast ${pool.length>5?'two':''}">${pool.map(a=>{const w=got.indexOf(a);return `<button data-p="${a}" ${w<0&&!end?'':'disabled'} class="${w<0?'':'taken'}" style="--c:${COLORS[a]}">${body(a,w<0?'team':'win')}<b>${w<0?ANIMALS[a]:esc(tname(line[w]))}</b></button>`}).join('')}</div>
-    <div class="row">${end?'':'<button class="btn big" id="pn">그대로 두기</button>'}${got.length?`<button class="btn big" id="pr">다시 고르기</button>`:''}${end?'<button class="btn go big" id="pd">다 됐어요</button>':''}</div></div>`;
-    o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(performance.now()<wait)return;wait=performance.now()+450;got.push(+b.dataset.p);good();if(got.length==line.length){fanfareShort();confetti()}show()});
-    if(!end)$('#pn').onclick=home;if(got.length)$('#pr').onclick=()=>{got.length=0;show()};
+  document.querySelectorAll('.bit').forEach(b=>b.remove());$('.game').innerHTML='';
+  pick(over(''),mix(r).sort((a,b)=>a.rank-b.rank).map(x=>x.team),S.n>5?8:5)}
+/* 첫 화면에서 모둠 대표가 나와 고른다. 모둠 이름을 누르면 순서와 상관없이 그 모둠이 고른다 */
+function pickAll(){
+  const o=document.createElement('div');o.className='over';$('.home').append(o);
+  pick(o,Array.from({length:S.n},(_,i)=>i),8,true)}
+/* got[i]는 line[i] 모둠이 고른 동물, cur는 지금 고를 차례. 다 고르면 cur는 -1 */
+function pick(o,line,size,free){
+  const pool=ANIMALS.map((_,i)=>i).slice(0,size),got=line.map(()=>null);let cur=0,wait=0;
+  const show=()=>{const end=cur<0,tag=free?'button':'span';
+    o.innerHTML=`<div class="card pick"><h2>${end?'모두 골랐어요!':esc(tname(line[cur]))+(free?' 대표, 골라 주세요!':', 골라 주세요!')}</h2>${free?`<p>${end?'바꾸고 싶은 모둠은 이름을 눌러 다시 골라요':'모둠 이름을 누르면 순서를 바꿀 수 있어요'}</p>`:''}<div class="row">${line.map((t,i)=>`<${tag} ${free?`type="button" data-t="${i}" aria-pressed="${i==cur}"`:''} class="chip ${i==cur?'now':''}" style="--c:${got[i]!=null?COLORS[got[i]]:'#c9d2e3'}">${got[i]!=null?animal(got[i]):`<i>${i+1}</i>`}${esc(tname(t))}</${tag}>`).join('')}</div>
+    <div class="cast ${pool.length>5?'two':''}">${pool.map(a=>{const w=got.indexOf(a);return `<button data-p="${a}" ${!end&&(w<0||w==cur)?'':'disabled'} class="${w<0?'':'taken'}" style="--c:${COLORS[a]}">${body(a,w<0?'team':'win')}<b>${w<0?ANIMALS[a]:esc(tname(line[w]))}</b></button>`}).join('')}</div>
+    <div class="row">${end?'':'<button class="btn big" id="pn">그대로 두기</button>'}${got.some(a=>a!=null)?`<button class="btn big" id="pr">${free?'처음부터 다시':'다시 고르기'}</button>`:''}${end?'<button class="btn go big" id="pd">다 됐어요</button>':''}</div></div>`;
+    o.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cur=+b.dataset.t;tap();show()});
+    o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(performance.now()<wait)return;wait=performance.now()+450;got[cur]=+b.dataset.p;good();cur=got.indexOf(null);if(cur<0){fanfareShort();confetti()}show()});
+    if(!end)$('#pn').onclick=home;if($('#pr'))$('#pr').onclick=()=>{got.fill(null);cur=0;show()};
     if(end)$('#pd').onclick=()=>{const rest=ANIMALS.map((_,i)=>i).filter(a=>!got.includes(a));line.forEach((t,i)=>S.teams[t].a=got[i]);S.teams.forEach((t,i)=>{if(i>=S.n)t.a=rest.shift()});save();home()}};
   show()}
 
