@@ -55,11 +55,11 @@ svg{display:block}
 .win{position:absolute;display:flex;left:50%;bottom:16%;transform:translateX(-50%)}
 .win .an{width:3.2cqw;height:3.2cqw;margin:0 -.4cqw;background:#ffe58a;border-radius:50%;border:.25cqw solid #f0b000}
 .crew{min-height:0;height:27cqh;align-self:end;display:flex;justify-content:center;gap:.3cqw;pointer-events:none}
-.crew div{flex:0 1 8cqw;display:grid;grid-template-rows:minmax(0,1fr) 3.4cqw;gap:.3cqw;justify-items:center}
+.crew div{flex:var(--w) 1 0;max-width:calc(var(--w)*13cqw);display:grid;grid-template-rows:minmax(0,1fr) 3.4cqw;gap:.3cqw;justify-items:center}
 .crew .an{width:100%;height:100%;object-position:bottom;filter:drop-shadow(0 .3cqw .2cqw rgba(30,10,80,.45))}
 /* 이름표: 모둠이 많으면 글자를 줄여 열 글자까지 다 보인다 */
 .crew b{align-self:start;max-width:100%;max-height:3.4cqw;overflow:hidden;background:#fff;color:var(--ink);border:.2cqw solid var(--c);border-radius:.7cqw;padding:.1cqw .3cqw;font-size:1.05cqw;line-height:1.15;text-align:center;word-break:break-all}
-.crew.many b{font-size:.95cqw;padding:.1cqw}.crew.many b.long{font-size:.76cqw}
+.crew.many div{grid-template-rows:minmax(0,1fr) 4.2cqw}.crew.many b{font-size:.95cqw;padding:.1cqw;max-height:4.2cqw}.crew.many b.long{font-size:.76cqw}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;width:100%}
 .tile{position:relative;background:#eef1fb;border-radius:1.4rem;padding:.9rem .5rem;display:grid;justify-items:center;gap:.5rem;font-size:1.4rem;font-weight:800;line-height:1.15;word-break:keep-all}
 .tile>svg{height:7rem;width:auto}.tile:active{background:#ffe58a}
@@ -120,10 +120,10 @@ svg{display:block}
 .card.intro{gap:.9rem;padding:1.2rem 2rem}.ttl{display:flex;align-items:center;justify-content:center;gap:1.4rem}.ttl svg{width:auto;height:min(8rem,17vh);flex:none}
 .match{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem;background:#eef1fb;border-radius:1.4rem;padding:.6rem .9rem;font-size:1.4rem}
 .chip.now{background:#ffe58a}.chip i{font-style:normal;display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:#eef1fb}
-.card.pick{width:min(76rem,100%)}.cast{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem;width:100%}.cast.two{grid-template-columns:repeat(8,minmax(0,1fr));gap:.6rem}
-.cast button{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.5rem;border:.35rem solid var(--c);border-radius:1.6rem;background:#f6f8ff;padding:.8rem .4rem;font-size:1.6rem;color:var(--ink)}
+.card.pick{width:min(76rem,100%)}.cast{display:flex;gap:.6rem;width:100%}
+.cast button{flex:var(--w) 1 0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:.5rem;border:.35rem solid var(--c);border-radius:1.6rem;background:#f6f8ff;padding:.8rem .4rem;font-size:1.6rem;color:var(--ink)}
 .cast .an{height:min(15rem,34vh);width:100%}.cast button.taken{background:color-mix(in srgb,var(--c) 22%,#fff)}.cast button:active{transform:scale(.97)}
-@media(max-width:600px){.cast.two{grid-template-columns:repeat(4,minmax(0,1fr))}.cast.two .an{height:7rem}}
+@media(max-width:600px){.cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cast .an{height:4.4rem}}
 .chip .an{width:3rem;height:3rem}button.chip{background:#fff;min-height:44px}button.chip.now{background:#ffe58a}
 .ranks{display:grid;gap:.4rem;width:100%}
 .ranks div{display:grid;grid-template-columns:3.4rem 3.4rem minmax(0,1fr) auto;align-items:center;gap:.8rem;font-size:1.7rem;text-align:left;border-radius:1rem;padding:.15rem 1rem;background:#eef4fb}
@@ -205,6 +205,8 @@ const animalArt=k=>{
   const eyes=`<circle cx="${ex}" cy="${ey}" r="5" fill="${w?'#fff':'#17264a'}"/><circle cx="${100-ex}" cy="${ey}" r="5" fill="${w?'#fff':'#17264a'}"/>`+(w?`<circle cx="36" cy="56" r="2.5"/><circle cx="64" cy="56" r="2.5"/>`:'');
   const mouth=k==4||k==7?`<path d="M41 65h18l-9 11z" fill="#f59a23" stroke="#17264a" stroke-width="2" stroke-linejoin="round"/>`:k==5?`<path d="M32 66q18 17 36 0" fill="none" ${line} stroke-linecap="round"/>`:`<ellipse cx="50" cy="65" rx="5" ry="3.6" fill="#17264a"/><path d="M41 73q5 5 9 0 4 5 9 0" fill="none" stroke="#17264a" stroke-width="2.6" stroke-linecap="round"/>`;
   return `${ears}<ellipse cx="50" cy="61" rx="37" ry="32" fill="${fur}" ${line}/>${face}<circle cx="24" cy="69" r="5" fill="#ff8f8f" opacity=".7"/><circle cx="76" cy="69" r="5" fill="#ff8f8f" opacity=".7"/>${eyes}${mouth}`};
+/* 기본 그림의 가로÷세로. 칸 너비를 이 비율로 나눠야 모든 동물의 키가 같아진다 */
+const WIDE=[0.59,0.56,0.47,0.57,0.55,0.66,0.82,0.62];
 const animal=k=>`<img class="an" src="images/face-${PIC[k]}.png" alt="" draggable="false">`;
 const body=(k,pose='team')=>`<img class="an" src="${shot(k,pose)}" alt="" draggable="false">`;
 const mole=`<svg viewBox="0 0 100 100"><path d="M14 100V52a36 40 0 0 1 72 0v48z" fill="#8a5a33" stroke="#17264a" stroke-width="3"/><circle cx="36" cy="44" r="5"/><circle cx="64" cy="44" r="5"/><ellipse cx="50" cy="60" rx="20" ry="14" fill="#e9c39b"/><ellipse cx="50" cy="54" rx="8" ry="6" fill="#ff6f7d"/><path d="M45 68h10v9H45z" fill="#fff" stroke="#17264a" stroke-width="2"/></svg>`;
@@ -691,7 +693,7 @@ function home(list){
   app.innerHTML=`<section class="home"><div class="lobby">
   <h1>${LOGO}</h1>
   <div class="tools"><button class="btn go" id="cast">캐릭터 고르기</button><button class="btn" id="cfg">선생님 설정</button>${any?'<button class="btn go" id="award">시상식</button>':''}</div>
-  <div class="screen"><p>${any?'메달 순위':'오락기를 눌러 시작해요!'}</p>${any?'':`<div class="crew ${S.n>5?'many':''}">${Array.from({length:S.n},(_,i)=>`<div style="--c:${tc(i)}">${body(S.teams[i].a)}<b ${tname(i).length>6?'class="long"':''}>${esc(tname(i))}</b></div>`).join('')}</div>`}<div ${any?'':'hidden'} class="rows ${S.n>5?'two':S.n>4?'five':''}">${st.map(t=>`<div style="--c:${tc(t.team)}">${animal(S.teams[t.team].a)}<b>${esc(tname(t.team))}</b><span class="ms">${[1,2,3].map(r=>`${medal(r)}${t.m[r]}`).join('')}</span><strong>${t.p}점</strong></div>`).join('')}</div></div>
+  <div class="screen"><p>${any?'메달 순위':'오락기를 눌러 시작해요!'}</p>${any?'':`<div class="crew ${S.n>5?'many':''}">${Array.from({length:S.n},(_,i)=>`<div style="--c:${tc(i)};--w:${WIDE[S.teams[i].a]}">${body(S.teams[i].a)}<b ${tname(i).length>6?'class="long"':''}>${esc(tname(i))}</b></div>`).join('')}</div>`}<div ${any?'':'hidden'} class="rows ${S.n>5?'two':S.n>4?'five':''}">${st.map(t=>`<div style="--c:${tc(t.team)}">${animal(S.teams[t.team].a)}<b>${esc(tname(t.team))}</b><span class="ms">${[1,2,3].map(r=>`${medal(r)}${t.m[r]}`).join('')}</span><strong>${t.p}점</strong></div>`).join('')}</div></div>
   ${MACHINES.map(([id,x,y,w,h])=>{const e=EVENTS.find(e=>e.id==id);return `<button class="mach" ${e?`data-ev="${id}"`:'id="lucky"'} style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span>${e?e.name:'랜덤 상자'}</span>${e?win(id):''}</button>`}).join('')}
   <button class="btn go" id="more">다른 게임 더 보기</button></div></section>`;
   $('#cfg').onclick=()=>settings();$('#cast').onclick=pickAll;if(any)$('#award').onclick=award;$('#lucky').onclick=lucky;
@@ -768,7 +770,7 @@ function pick(o,line,free){
   const pool=ANIMALS.map((_,i)=>i),got=line.map(()=>null);let cur=0,wait=0;
   const show=()=>{const end=cur<0,tag=free?'button':'span';
     o.innerHTML=`<div class="card pick"><h2>${end?'모두 골랐어요!':esc(tname(line[cur]))+(free?' 대표, 골라 주세요!':', 골라 주세요!')}</h2>${free?`<p>${end?'바꾸고 싶은 모둠은 이름을 눌러 다시 골라요':'모둠 이름을 누르면 순서를 바꿀 수 있어요'}</p>`:''}<div class="row">${line.map((t,i)=>`<${tag} ${free?`type="button" data-t="${i}" aria-pressed="${i==cur}"`:''} class="chip ${i==cur?'now':''}" style="--c:${got[i]!=null?COLORS[got[i]]:'#c9d2e3'}">${got[i]!=null?animal(got[i]):`<i>${i+1}</i>`}${esc(tname(t))}</${tag}>`).join('')}</div>
-    <div class="cast two">${pool.map(a=>{const w=got.indexOf(a);return `<button data-p="${a}" ${!end&&(w<0||w==cur)?'':'disabled'} class="${w<0?'':'taken'}" style="--c:${COLORS[a]}">${body(a,w<0?'team':'win')}<b>${w<0?ANIMALS[a]:esc(tname(line[w]))}</b></button>`}).join('')}</div>
+    <div class="cast">${pool.map(a=>{const w=got.indexOf(a);return `<button data-p="${a}" ${!end&&(w<0||w==cur)?'':'disabled'} class="${w<0?'':'taken'}" style="--c:${COLORS[a]};--w:${WIDE[a]}">${body(a)}<b>${w<0?ANIMALS[a]:esc(tname(line[w]))}</b></button>`}).join('')}</div>
     <div class="row">${end?'':'<button class="btn big" id="pn">그대로 두기</button>'}${got.some(a=>a!=null)?`<button class="btn big" id="pr">${free?'처음부터 다시':'다시 고르기'}</button>`:''}${end?'<button class="btn go big" id="pd">다 됐어요</button>':''}</div></div>`;
     o.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cur=+b.dataset.t;tap();show()});
     o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(performance.now()<wait)return;wait=performance.now()+450;got[cur]=+b.dataset.p;good();cur=got.indexOf(null);if(cur<0){fanfareShort();confetti()}show()});
