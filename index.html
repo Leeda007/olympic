@@ -793,7 +793,7 @@ const EVENTS=[
      if(l.fire>0&&(l.fire>1||Math.floor(l.fire*8)%2)){put(c,'ef-fire',b.x,b.y-7,46);disc(c,b.x,b.y,9,'#fff3c4')}else disc(c,b.x,b.y,11,'#fff')}if(!l.balls.length)disc(c,l.px,l.py-13,11,'#fff');
    stand(c,pose(l,'b'),l.px,l.py+110,86);c.fillStyle='rgba(255,255,255,.5)';rr(c,20,l.H-14,360,5,3,'rgba(255,255,255,.35)')},result:points},
 
- {id:'pin',name:'핀볼',how:'공이 막대 가까이 왔을 때 눌러 튕겨요! 아무 때나 누르면 막대가 쉬어요. 공을 모두 놓치면 50점을 잃어요!',limit:70,
+ {id:'pin',name:'핀볼',how:'공이 막대 가까이 왔을 때 눌러 튕겨요! 아무 때나 누르면 막대가 쉬어요. 공을 모두 놓치면 30점을 잃어요!',limit:70,
   /* 공이 나오는 자리와 방향. 모든 모둠이 같은 순서로 받는다 */
   prep:()=>Array.from({length:40},()=>({x:100+rnd(200),v:(Math.random()-.5)*240})),
   L:74,R:11,g:650,NEAR:95,
@@ -803,41 +803,45 @@ const EVENTS=[
    l.bump=[[200,.19],[105,.33],[295,.33]].map(([x,y])=>({x,y:Math.max(F*y,80),r:29,t:0}));l.tri=[[33,-.5],[367,.5]].map(([x,s])=>({x,y:F*.73,r:19,s,t:0}));l.star=[[44,.52],[200,.38],[356,.52]].map(([x,y])=>({x,y:F*y,got:false}));
    l.n=0;l.sv=0;l.wait=.3;l.time=0;l.balls=[];l.cp=[346,F+18];this.foe(l);
    /* 두 손으로 양쪽을 함께 누를 수 있게 손가락을 모두 받는다. 누를 때마다 한 번 튕긴다 */
-   l.down=x=>{const f=l.f[x<200?0:1];if(f.rest>0)return;
-    if(!l.balls.some(b=>b.y>l.fy-this.NEAR)){f.rest=1;l.combo=0;word(l,f.x,l.fy-34,'기다려요!','#ffd23f',24,.7);return beep(150,.12,0,'square',.06)}
-    f.up=.2;beep(240,.05,0,'square',.06)};
+   l.down=x=>{const f=l.f[x<200?0:1];const far=!l.balls.some(b=>b.y>l.fy-this.NEAR);
+    /* 쉬는 막대를 또 누르면 처음부터 다시 쉰다 */
+    if(f.rest>0){if(far)f.rest=1;return}
+    if(far){f.rest=1;l.combo=0;word(l,f.x,l.fy-34,'기다려요!','#ffd23f',24,.7);return beep(150,.12,0,'square',.06)}
+    f.hit=false;f.up=.2;beep(240,.05,0,'square',.06)};
    const cv=l.c.canvas;cv.onpointerdown=e=>{e.preventDefault();if(!G?.on||l.done)return;const b=cv.getBoundingClientRect();l.down((e.clientX-b.left)/b.width*400)};
    l.paint=c=>this.paint(l,c)},
   foe(l){const boss=l.n%3==2,hp=boss?5:3;l.m={k:boss?'m3':['m1','m2'][l.n%3],boss,x:200,y:l.fy*.57,r:boss?40:33,hp,max:hp,hit:0,t:0};l.n++;l.back=0},
-  /* 막대로 쳐 올린 공만 제 점수를 받는다. 저절로 떨어지는 공은 2점이고 연속도 쌓이지 않는다 */
-  pay(l,b,x,y,n,col){if(b.on)return gain(l,x,y,n,col);l.p+=2;l.score(l.p+'점');word(l,x,y,'+2','#c9d3f5',20,.6);beep(420,.06)},
+  /* 막대로 쳐 올린 공만 제 점수를 받는다. 연속은 한 번 쳐 올릴 때 하나만 오르고,
+     튕김판(5점)은 한 번 쳐 올린 뒤 네 번째부터 1점이다. 저절로 떨어지는 공도 1점 */
+  pay(l,b,x,y,n,col){const k=b.on?b.n=(b.n||0)+1:0;if(k==1)return gain(l,x,y,n,col);
+   const low=!k||n==5&&k>3,v=low?1:n*(l.combo>=10?3:l.combo>=5?2:1)*(G.fever?2:1);l.p+=v;l.score(l.p+'점');word(l,x,y,'+'+v,low?'#c9d3f5':col||'#ffd23f',low?18:26,.6);beep(low?420:620,.06);if(!low)react(l,'w')},
   tip(l,f){return[f.x+f.s*Math.cos(f.a)*this.L,l.fy+Math.sin(f.a)*this.L]},
   /* 둥근 것에 부딪히면 세게 튕겨 낸다 */
   kick(b,o,v){const dx=b.x-o.x,dy=b.y-o.y,n=Math.hypot(dx,dy)||1,d=o.r+this.R;if(n>=d)return false;const nx=dx/n,ny=dy/n,k=b.vx*nx+b.vy*ny;b.x=o.x+nx*(d+.5);b.y=o.y+ny*(d+.5);if(k<0){b.vx-=2*k*nx;b.vy-=2*k*ny}const out=b.vx*nx+b.vy*ny;if(out<v){b.vx+=nx*(v-out);b.vy+=ny*(v-out)}return true},
   /* 벽과 막대: 선분에서 가장 가까운 점을 찾아 밀어낸다 */
   edgeHit(b,x1,y1,x2,y2,r,e,sv){const ex=x2-x1,ey=y2-y1,u=clamp(((b.x-x1)*ex+(b.y-y1)*ey)/(ex*ex+ey*ey),0,1),px=x1+ex*u,py=y1+ey*u,dx=b.x-px,dy=b.y-py,n=Math.hypot(dx,dy);if(n>=r||!n)return false;
    const nx=dx/n,ny=dy/n,[sx,sy]=sv?sv(px,py):[0,0],k=(b.vx-sx)*nx+(b.vy-sy)*ny;b.x=px+nx*r;b.y=py+ny*r;if(k<0){b.vx-=(1+e)*k*nx;b.vy-=(1+e)*k*ny}return true},
-  tick(l,t,dt){l.time=t;/* 갈수록 빨라져 끝날 때는 처음의 1.35배가 된다 */dt*=1+t/this.limit*.35;const F=l.fy,top=Math.sqrt(2*this.g*F)*1.12;for(const f of l.f)f.rest=Math.max(0,(f.rest||0)-dt);for(const o of[...l.bump,...l.tri])o.t=Math.max(0,o.t-dt);
+  tick(l,t,dt){l.time=t;/* 갈수록 빨라져 끝날 때는 처음의 1.35배가 된다 */dt*=1+t/this.limit*.35;const F=l.fy,top=Math.sqrt(2*this.g*F)*1.12;for(const f of l.f)f.rest=Math.max(0,(f.rest||0)-dt);if(l.sb>0&&(l.sb-=dt)<=0)for(const q of l.star)q.got=false;for(const o of[...l.bump,...l.tri])o.t=Math.max(0,o.t-dt);
    if(l.m){l.m.t+=dt;l.m.hit=Math.max(0,l.m.hit-dt);l.m.x=200+78*Math.sin(l.m.t*.9)}else if((l.back-=dt)<=0)this.foe(l);
    if(!l.balls.length&&(l.wait-=dt)<=0){const q=l.d[l.sv++%l.d.length];l.balls.push({x:q.x,y:58,vx:q.v,vy:40,still:0});beep(700,.1)}
    for(const b of l.balls)trail(b,7);
    const n=Math.ceil(dt*400),h=dt/n;
    for(let i=0;i<n;i++){
-    for(const f of l.f){f.up=Math.max(0,f.up-h);const a=clamp(f.a+(f.up?-19:11)*h,-.55,.42);f.w=(a-f.a)/h;f.a=a}
+    for(const f of l.f){if(f.up>0&&f.up<=h&&!f.hit)f.rest=.6;/* 헛치면 잠깐 쉰다 */f.up=Math.max(0,f.up-h);const a=clamp(f.a+(f.up?-19:11)*h,-.55,.42);f.w=(a-f.a)/h;f.a=a}
     for(const b of l.balls){b.vy+=this.g*h;const v=Math.hypot(b.vx,b.vy);if(v>top){b.vx*=top/v;b.vy*=top/v}b.x+=b.vx*h;b.y+=b.vy*h;
      for(const w of l.wall)this.edgeHit(b,...w,this.R,.5);
      /* 막대 뿌리에 낀 공도 튕기면 가운데 위로 올라온다 */
-     for(const f of l.f)if(this.edgeHit(b,f.x,F,...this.tip(l,f),this.R+9,.35,(x,y)=>{const rx=x-f.x,ry=y-F;return[-f.s*f.w*ry,f.s*f.w*rx]})&&f.w<0){b.on=true;if(b.y<F&&b.vy>-430){b.vy=-430;b.vx+=f.s*90}}
-     for(const o of l.bump)if(this.kick(b,o,430)){o.t=.18;flash(l,'ef-hit',b.x,b.y,34,.25);this.pay(l,b,o.x,o.y-20,10,'#7df3ff')}
-     for(const o of l.tri)if(this.kick(b,o,380)){o.t=.18;flash(l,'ef-hit',b.x,b.y,28,.25);this.pay(l,b,o.x,o.y-20,10,'#ffb02e')}
+     for(const f of l.f)if(this.edgeHit(b,f.x,F,...this.tip(l,f),this.R+9,.35,(x,y)=>{const rx=x-f.x,ry=y-F;return[-f.s*f.w*ry,f.s*f.w*rx]})&&f.w<0){f.hit=b.on=true;b.n=0;if(b.y<F&&b.vy>-430){b.vy=-430;b.vx+=f.s*90}}
+     for(const o of l.bump)if(this.kick(b,o,430)){o.t=.18;flash(l,'ef-hit',b.x,b.y,34,.25);this.pay(l,b,o.x,o.y-20,5,'#7df3ff')}
+     for(const o of l.tri)if(this.kick(b,o,380)){o.t=.18;flash(l,'ef-hit',b.x,b.y,28,.25);this.pay(l,b,o.x,o.y-20,5,'#ffb02e')}
      const m=l.m;if(m&&this.kick(b,m,330)){m.hp--;m.hit=.3;flash(l,'ef-hit',b.x,b.y,50,.3);if(m.hp<1){l.fx.push({k:'die',s:m.k,x:m.x,y:m.y,r:m.r*1.25,vx:0,vy:0,life:.8,max:.8});boom();this.pay(l,b,m.x,m.y-20,m.boss?80:40);l.m=null;l.back=2.5}else this.pay(l,b,m.x,m.y-30,10)}
-     for(const q of l.star)if(b.on&&!q.got&&Math.hypot(b.x-q.x,b.y-q.y)<34){q.got=true;gain(l,q.x,q.y,20);
-      if(l.star.every(q=>q.got)){for(const q of l.star)q.got=false;const p=100*(G.fever?2:1);l.p+=p;l.score(l.p+'점');word(l,200,F*.72,`별 다 모았다! +${p}`,'#ffd23f',34,1.4);fanfareShort();if(l.balls.length<3)l.more=true}}
+     for(const q of l.star)if(b.on&&!q.got&&Math.hypot(b.x-q.x,b.y-q.y)<34){q.got=true;this.pay(l,b,q.x,q.y,10);flash(l,'fx-star',q.x,q.y,70,.6);
+      if(l.star.every(q=>q.got)){/* 별은 6초 뒤에 다시 나온다 */l.sb=6;const p=50*(G.fever?2:1);l.p+=p;l.score(l.p+'점');word(l,200,F*.72,`별 다 모았다! +${p}`,'#ffd23f',34,1.4);fanfareShort();if(l.balls.length<3)l.more=true}}
      /* 어딘가에 멈춰 있으면 살짝 밀어 준다 */
      b.still=Math.hypot(b.vx,b.vy)<30?b.still+h:0;if(b.still>1){b.still=0;b.vx=b.x<200?160:-160;b.vy=-260}}}
    if(l.more){l.more=false;const q=l.d[l.sv++%l.d.length];l.balls.push({x:q.x,y:58,vx:q.v,vy:40,still:0})}
-   const had=l.balls.length;l.balls=l.balls.filter(b=>b.y<l.H-112);/* 공을 모두 놓치면 50점을 잃는다. 0점 아래로는 내려가지 않는다 */
-   if(had&&!l.balls.length){l.wait=.8;lose(l,200,F+10,Math.min(50,l.p));word(l,200,F-60,'다시!','#ff8f80',38)}},
+   const had=l.balls.length;l.balls=l.balls.filter(b=>b.y<l.H-112);/* 공을 모두 놓치면 30점을 잃는다. 0점 아래로는 내려가지 않는다 */
+   if(had&&!l.balls.length){l.wait=.8;lose(l,200,F+10,Math.min(30,l.p));word(l,200,F-60,'다시!','#ff8f80',38)}},
   paint(l,c){const F=l.fy;bg(c,'bg-pin',[[0,0],[.3,160],[1,l.H]],'#12029a');
    for(const d of[1,-1]){const X=x=>d>0?x:400-x;c.beginPath();for(const[x,y]of[[-4,F-84],[8,F-84],[102,F-4],[102,l.H],[-4,l.H]])c.lineTo(X(x),y);c.fillStyle='#2b0a86';c.fill();
     c.lineJoin=c.lineCap='round';for(const[w,q,o]of[[9,'#12d3e0',8],[5,'#ffb400',2.5],[1.5,'#fff0a8',2.5]]){c.lineWidth=w;c.strokeStyle=q;c.beginPath();c.moveTo(X(14-o),F-78);c.lineTo(X(102-o),F-4+o*.4);c.lineTo(X(102-o),l.H);c.stroke()}}
