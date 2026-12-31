@@ -727,7 +727,7 @@ const EVENTS=[
    if(l.wait<=0)bl(l.cur.x,this.Y(l,l.b.length)-64,l.cur.w,l.b.length);put(c,'cube',46,48,80);label(c,l.b.length-1+'층',41,53,25);
    const on=l.pt;rr(c,10,l.H-112+(on?6:0),380,104,24,on?'#ffe58a':'#ffd23f');label(c,'내려놓기!',200,l.H-60,40,'#17264a',null)},result:points},
 
- {id:'brick',name:'벽돌 깨기',how:'받침대로 공을 튕겨 벽돌을 깨요! 폭탄은 펑 터지고, 동전과 아이템은 받침대로 받아요. 공을 놓치면 50점을 잃어요!',limit:75,
+ {id:'brick',name:'벽돌 깨기',how:'받침대로 공을 튕겨 벽돌을 깨요! 폭탄은 펑 터지고, 동전과 아이템은 받침대로 받아요. 공을 모두 놓치면 50점을 잃어요!',limit:75,
   /* 판 모양. 셋째 판마다 대장 몬스터가 나온다. 모든 모둠이 같은 배치로 겨룬다 */
   MAPS:[['######','######','######','######','######'],
     ['.##..##.','########','########','########','.######.','..####..','...##...'],
@@ -781,7 +781,7 @@ const EVENTS=[
      if(l.fire>0&&(l.fire>1||Math.floor(l.fire*8)%2)){put(c,'ef-fire',b.x,b.y-7,46);disc(c,b.x,b.y,9,'#fff3c4')}else disc(c,b.x,b.y,11,'#fff')}if(!l.balls.length)disc(c,l.px,l.py-13,11,'#fff');
    stand(c,pose(l,'b'),l.px,l.py+110,86);c.fillStyle='rgba(255,255,255,.5)';rr(c,20,l.H-14,360,5,3,'rgba(255,255,255,.35)')},result:points},
 
- {id:'pin',name:'핀볼',how:'왼쪽, 오른쪽 버튼으로 막대를 튕겨 공을 올려요! 별 3개를 모으면 공이 늘어나요.',limit:70,
+ {id:'pin',name:'핀볼',how:'왼쪽, 오른쪽 버튼으로 막대를 튕겨 공을 올려요! 별 3개를 모으면 공이 늘어나요. 공을 모두 놓치면 50점을 잃어요!',limit:70,
   /* 공이 나오는 자리와 방향. 모든 모둠이 같은 순서로 받는다 */
   prep:()=>Array.from({length:40},()=>({x:100+rnd(200),v:(Math.random()-.5)*240})),
   L:74,R:11,g:650,
@@ -801,7 +801,7 @@ const EVENTS=[
   /* 벽과 막대: 선분에서 가장 가까운 점을 찾아 밀어낸다 */
   edgeHit(b,x1,y1,x2,y2,r,e,sv){const ex=x2-x1,ey=y2-y1,u=clamp(((b.x-x1)*ex+(b.y-y1)*ey)/(ex*ex+ey*ey),0,1),px=x1+ex*u,py=y1+ey*u,dx=b.x-px,dy=b.y-py,n=Math.hypot(dx,dy);if(n>=r||!n)return false;
    const nx=dx/n,ny=dy/n,[sx,sy]=sv?sv(px,py):[0,0],k=(b.vx-sx)*nx+(b.vy-sy)*ny;b.x=px+nx*r;b.y=py+ny*r;if(k<0){b.vx-=(1+e)*k*nx;b.vy-=(1+e)*k*ny}return true},
-  tick(l,t,dt){l.time=t;const F=l.fy,top=Math.sqrt(2*this.g*F)*1.12;for(const o of[...l.bump,...l.tri])o.t=Math.max(0,o.t-dt);
+  tick(l,t,dt){l.time=t;/* 갈수록 빨라져 끝날 때는 처음의 1.35배가 된다 */dt*=1+t/this.limit*.35;const F=l.fy,top=Math.sqrt(2*this.g*F)*1.12;for(const o of[...l.bump,...l.tri])o.t=Math.max(0,o.t-dt);
    if(l.m){l.m.t+=dt;l.m.hit=Math.max(0,l.m.hit-dt);l.m.x=200+78*Math.sin(l.m.t*.9)}else if((l.back-=dt)<=0)this.foe(l);
    if(!l.balls.length&&(l.wait-=dt)<=0){const q=l.d[l.sv++%l.d.length];l.balls.push({x:q.x,y:58,vx:q.v,vy:40,still:0});beep(700,.1)}
    for(const b of l.balls)trail(b,7);
@@ -820,7 +820,8 @@ const EVENTS=[
      /* 어딘가에 멈춰 있으면 살짝 밀어 준다 */
      b.still=Math.hypot(b.vx,b.vy)<30?b.still+h:0;if(b.still>1){b.still=0;b.vx=b.x<200?160:-160;b.vy=-260}}}
    if(l.more){l.more=false;const q=l.d[l.sv++%l.d.length];l.balls.push({x:q.x,y:58,vx:q.v,vy:40,still:0})}
-   const had=l.balls.length;l.balls=l.balls.filter(b=>b.y<l.H-112);if(had&&!l.balls.length){l.combo=0;l.wait=.8;l.shake=.2;react(l,'s');word(l,200,F-40,'다시!','#ff8f80',38);bad()}},
+   const had=l.balls.length;l.balls=l.balls.filter(b=>b.y<l.H-112);/* 공을 모두 놓치면 50점을 잃는다. 0점 아래로는 내려가지 않는다 */
+   if(had&&!l.balls.length){l.wait=.8;lose(l,200,F+10,Math.min(50,l.p));word(l,200,F-60,'다시!','#ff8f80',38)}},
   paint(l,c){const F=l.fy;bg(c,'bg-pin',[[0,0],[.3,160],[1,l.H]],'#12029a');
    for(const d of[1,-1]){const X=x=>d>0?x:400-x;c.beginPath();for(const[x,y]of[[-4,F-84],[8,F-84],[102,F-4],[102,l.H],[-4,l.H]])c.lineTo(X(x),y);c.fillStyle='#2b0a86';c.fill();
     c.lineJoin=c.lineCap='round';for(const[w,q,o]of[[9,'#12d3e0',8],[5,'#ffb400',2.5],[1.5,'#fff0a8',2.5]]){c.lineWidth=w;c.strokeStyle=q;c.beginPath();c.moveTo(X(14-o),F-78);c.lineTo(X(102-o),F-4+o*.4);c.lineTo(X(102-o),l.H);c.stroke()}}
