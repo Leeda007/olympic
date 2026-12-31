@@ -689,14 +689,16 @@ const EVENTS=[
    if(l.aim){const dx=l.aim[2]-l.aim[0],dy=l.aim[3]-l.aim[1];if(dy<-30)for(let i=1;i<9;i++)disc(c,200+dx/-dy*i*34,l.y0-i*34,7-i*.5,'rgba(23,38,74,.6)')}
    if(l.load<=0)put(c,'hoopball',200,l.y0,70)},result:points},
 
- {id:'dodge',name:'요리조리 달리기',how:'왼쪽, 오른쪽을 눌러 동전을 모아요! 장애물에 부딪히면 20점을 잃어요.',limit:45,
-  prep(){const a=[];let f=1;for(let i=0;i<220;i++){f=clamp(f+rnd(3)-1,0,2);const o=[0,1,2].filter(x=>x!=f&&Math.random()<(i<4?.4:.78));a.push({y:500+i*175,f,o,s:i%16==12,r:rnd(2)})}return a},
+ {id:'dodge',name:'요리조리 달리기',how:'가고 싶은 길을 누르거나 손가락을 밀어요! 동전을 모으고, 장애물에 부딪히면 20점을 잃어요.',limit:45,
+  prep(){const a=[];let f=1;for(let i=0;i<220;i++){f=clamp(f+rnd(3)-1,0,2);const o=[0,1,2].filter(x=>x!=f&&Math.random()<(i<4?.4:.78));a.push({y:560+i*250,f,o,s:i%16==12,r:rnd(2)})}return a},
   make(l){board(l);l.score('0점');l.rows=l.d.map(r=>({...r,o:[...r.o]}));l.i=0;l.s=0;l.tk=1;l.x=200;l.stun=0;l.star=0;l.time=0;l.py=l.H-215;
-   l.down=x=>{const n=clamp(l.tk+(x<200?-1:1),0,2);if(n!=l.tk){l.tk=n;beep(420,.05)}l.press=x<200?-1:1;l.pt=.12};l.paint=c=>this.paint(l,c)},
-  tick(l,t,dt){l.time=t;l.stun=Math.max(0,l.stun-dt);l.star=Math.max(0,l.star-dt);l.pt=Math.max(0,(l.pt||0)-dt);const v=(350+t*9)*(l.stun?.25:1)*(l.star?1.5:1);l.s+=v*dt;if(!calm&&!l.stun&&t>(l.dust||0)){l.dust=t+.17;l.foot=-(l.foot||1);flash(l,'ef-dust',l.x+l.foot*13,l.py+50,17,.38,{vy:v*.22})}{const go=75+l.tk*125-l.x;l.x+=go*Math.min(1,dt*16);l.lean=(l.lean||0)+(clamp(go/125,-1,1)*.75-(l.lean||0))*Math.min(1,dt*9)}
+   /* 누른 길로 바로 간다. 누른 채 밀어도 따라온다 */
+   l.down=l.move=x=>{const n=x<137?0:x<263?1:2;if(n!=l.tk){l.tk=n;beep(420,.05)}l.pt=.12};l.paint=c=>this.paint(l,c)},
+  tick(l,t,dt){l.time=t;l.stun=Math.max(0,l.stun-dt);l.star=Math.max(0,l.star-dt);l.pt=Math.max(0,(l.pt||0)-dt);const v=(300+t*5)*(l.stun?.25:1)*(l.star?1.5:1);l.s+=v*dt;if(!calm&&!l.stun&&t>(l.dust||0)){l.dust=t+.17;l.foot=-(l.foot||1);flash(l,'ef-dust',l.x+l.foot*13,l.py+50,17,.38,{vy:v*.22})}{const go=75+l.tk*125-l.x;l.x+=go*Math.min(1,dt*16);l.lean=(l.lean||0)+(clamp(go/125,-1,1)*.75-(l.lean||0))*Math.min(1,dt*9)}
    for(let i=l.i;i<l.rows.length;i++){const r=l.rows[i],d=r.y-l.s;if(d>60)break;if(d<-60){l.i=i+1;continue}if(Math.abs(d)>40)continue;
      if(!r.got&&Math.abs(l.x-75-r.f*125)<55){r.got=true;if(r.s){l.star=4;word(l,200,l.H*.4,'무적 별!','#ffd23f',44,1.2);good()}else gain(l,l.x,l.py-50,10)}
-     r.o=r.o.filter(o=>{if(Math.abs(l.x-75-o*125)>52)return true;const k=r.r?'rock':'hurdle';fling(l,k,l.x,l.py-40,38);flash(l,'ef-hit',l.x,l.py-20,62,.35);if(l.star)gain(l,l.x,l.py-60,20);else if(!l.stun){lose(l,l.x,l.py-60,Math.min(20,l.p));l.stun=.8}return false})}},
+     /* 살짝 스친 것은 봐준다 */
+     if(Math.abs(d)<30)r.o=r.o.filter(o=>{if(Math.abs(l.x-75-o*125)>46)return true;const k=r.r?'rock':'hurdle';fling(l,k,l.x,l.py-40,38);flash(l,'ef-hit',l.x,l.py-20,62,.35);if(l.star)gain(l,l.x,l.py-60,20);else if(!l.stun){lose(l,l.x,l.py-60,Math.min(20,l.p));l.stun=.8}return false})}},
   paint(l,c){c.fillStyle='#58b957';c.fillRect(-20,-20,440,l.H+40);c.fillStyle='#d4512f';c.fillRect(12,0,376,l.H);c.fillStyle='#fff';for(const x of[12,135,258,384])for(let y=(l.s%80)-80;y<l.H;y+=80)c.fillRect(x,y,5,46);
    for(let i=Math.max(0,l.i-2);i<l.rows.length;i++){const r=l.rows[i],y=l.py-(r.y-l.s);if(y<-60)break;if(!r.got)put(c,r.s?'star':'coin',75+r.f*125,y,r.s?66:50+(calm?0:Math.sin(l.time*8+i)*4));for(const o of r.o)put(c,r.r?'rock':'hurdle',75+o*125,y,88)}
    const run=calm?0:Math.sin(l.time*18),x=l.x,y=l.py;c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x,y+46,34,9,0,0,TAU);c.fill();
@@ -706,7 +708,7 @@ const EVENTS=[
    else{c.save();c.globalAlpha=l.stun&&Math.floor(l.time*14)%2?.35:1;c.translate(x,y+50-(l.stun?0:Math.abs(run)*7));c.rotate((calm?0:l.lean||0)+(l.stun&&!calm?Math.sin(l.time*30)*.1:0));if(run<0&&!l.stun)c.scale(-1,1);stand(c,'k'+S.teams[l.team].a,0,0,134);c.restore()}
    /* 무적 보호막: 끝나기 1초 전부터 깜빡여 알려 준다 */
    if(l.star)put(c,'ef-shield',x,y-14,calm?178:178+Math.sin(l.time*7)*5,0,l.star<1&&Math.floor(l.time*8)%2?.25:.72);
-   for(const s of[-1,1]){const on=l.pt&&l.press==s,bx=s<0?8:204;rr(c,bx,l.H-118+(on?6:0),188,110,24,on?'#ffe58a':'#ffd23f');c.fillStyle='#17264a';c.beginPath();const m=bx+94,h=l.H-63;c.moveTo(m+s*36,h);c.lineTo(m-s*20,h-34);c.lineTo(m-s*20,h+34);c.fill()}},result:points},
+   for(let i=0;i<3;i++){const on=l.tk==i,x=75+i*125,d=on&&l.pt?6:0,h=l.H-63+d;rr(c,x-58,l.H-118+d,116,110,24,on?'#ffd23f':'#fff3c4');c.fillStyle=on?'#17264a':'#b9a870';c.beginPath();c.moveTo(x,h-34);c.lineTo(x+34,h+18);c.lineTo(x-34,h+18);c.fill()}},result:points},
 
  {id:'stack',name:'탑 쌓기',how:'움직이는 블록을 딱 맞게 내려놓아요! 정확하면 점수가 커져요.',limit:50,
   make(l){board(l);l.score('0점');l.b=[{x:100,w:200}];l.cam=0;l.wait=0;l.dir=1;l.time=0;this.fresh(l);l.down=()=>{l.pt=.12;if(l.wait<=0)this.drop(l)};l.paint=c=>this.paint(l,c)},
